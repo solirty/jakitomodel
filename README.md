@@ -104,6 +104,8 @@ Model files cannot make the app connect to the internet. If a model references a
 | Settings (library, favorites, preferences) | `%APPDATA%\Jakitomodel\settings.json` |
 | Thumbnail cache | `%APPDATA%\Jakitomodel\thumbs` |
 
+See the full [privacy policy](PRIVACY.md).
+
 ## Building from source
 
 **Requirements:** Windows 10 or 11 and [Node.js](https://nodejs.org/) 22 or newer.
@@ -120,6 +122,7 @@ npm install
 | `npm run build` | Type-checks the project and builds the renderer into `dist/`. |
 | `npm start` | Runs the app from the production build in `dist/`. |
 | `npm run dist` | Packages the installer and the portable executable into `release/`. |
+| `npm run store` | Packages an MSIX for Microsoft Store submission into `release/`. |
 
 Packaged builds include `LICENSE.txt` and `THIRD_PARTY_LICENSES.txt` alongside the executable.
 
