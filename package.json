@@ -10,8 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
-    "dist": "npm run build && electron-builder --win nsis portable --publish never",
-    "release": "npm run build && electron-builder --win nsis portable --publish always"
+    "dist": "npm run build && electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.19",

@@ -31,9 +31,19 @@ jobs:
             exit 1
           fi
 
-      - name: Budowanie i publikacja
-        run: npm run release
+      - name: Budowanie
+        run: npm run dist
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # brak certyfikatu: budujemy bez podpisu (patrz README, sekcja o SmartScreen)
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # Publikacja jednym poleceniem: electron-builder wysyła pliki równolegle i gdy release
+      # jeszcze nie istnieje, potrafi założyć dwa dla jednego taga.
+      - name: Publikacja
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Jakitomodel ${GITHUB_REF_NAME#v}" --generate-notes \
+            release/Jakitomodel-Setup-*.exe release/Jakitomodel-Setup-*.exe.blockmap \
+            release/Jakitomodel-*-portable.exe release/latest.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
