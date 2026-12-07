@@ -1,0 +1,39 @@
+# Wydanie: wypchnięcie taga v* (np. v0.2.0) buduje instalator i wersję portable na Windowsie
+# i dołącza je do GitHub Release razem z latest.yml, z którego korzystają automatyczne aktualizacje.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Wersja z taga zgadza się z package.json
+        shell: bash
+        run: |
+          pkg="v$(node -p "require('./package.json').version")"
+          if [ "$pkg" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME nie zgadza się z wersją w package.json ($pkg). Użyj: npm version patch"
+            exit 1
+          fi
+
+      - name: Budowanie i publikacja
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # brak certyfikatu: budujemy bez podpisu (patrz README, sekcja o SmartScreen)
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'

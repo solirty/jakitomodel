@@ -1,0 +1,10 @@
+# zależności i wyniki budowania
+node_modules/
+dist/
+release/
+*.log
+
+# narzędzia edytora i agentów (kopie cudzych skilli, lokalne ustawienia)
+.claude/
+.agents/
+skills-lock.json

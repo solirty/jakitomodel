@@ -1,0 +1,121 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: project system (Astryx neutral; amber lives only in the shown-model marker and the running animation)
+ * nav: header bar with breadcrumbs, search and library actions; status bar below · signature: the model you orbit, drag out and browse by arrow key, with thumbnails rendered from the files themselves · states: no library, loading, empty folder, no results, load error, missing textures, skeleton-only, full
+ * axes: dark/grotesk-sans/warm · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E5 S4 R4 V4 · weakest: S, a file list is the category default; the viewport owns the left edge and every row carries a real render of its model, so the list is already a preview */
+/* Hallmark · waive 26b · every form control is an Astryx component with its own disabled state · the only hand-styled targets are the 3D canvas and the drag-out strip, which have no disabled state */
+
+/* Wszystkie kolory to tokeny motywu Astryx (theme.ts). Tu tylko to, czego komponenty nie mają. */
+:root {
+  --app-view-height: 360px;
+  --app-clips-height: 216px;
+}
+
+html,
+body {
+  overflow-x: clip;
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-border-emphasized) transparent;
+}
+
+#root {
+  height: 100%;
+}
+
+::selection {
+  background: var(--color-accent-muted);
+  color: var(--color-text-primary);
+}
+
+.app-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.app-shrink {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-hidden {
+  display: none;
+}
+
+/* podgląd 3D: płótno wypełnia ramkę, tło z tokenu, żeby model nie wisiał na kolorze strony */
+.app-viewport {
+  position: relative;
+  height: var(--app-view-height);
+  overflow: hidden;
+  border-radius: var(--radius-3, 8px);
+  background: var(--color-background-muted);
+}
+
+.app-canvas3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.app-canvas3d:active {
+  cursor: grabbing;
+}
+
+.app-viewport-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-thumb {
+  flex-shrink: 0;
+}
+
+.app-clips {
+  max-height: var(--app-clips-height);
+  overflow-y: auto;
+}
+
+.app-row:focus-visible,
+.app-dragsource:focus-visible {
+  outline: 2px solid var(--color-accent);
+  /* akcent to tu złamana biel: pierścień fokusu widać na każdym tle */
+  outline-offset: 2px;
+}
+
+.app-dragsource {
+  cursor: grab;
+  border: 1px dashed var(--color-border-emphasized);
+  border-radius: var(--radius-3, 8px);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.app-dragsource:hover {
+  border-color: var(--color-border-control);
+  background-color: var(--color-background-muted);
+}
+
+.app-dragsource:active {
+  cursor: grabbing;
+}
+
+.app-row[draggable='true'] {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
