@@ -8,7 +8,12 @@ export default defineConfig({
   plugins: [
     react(),
     thirdPartyLicenses({
-      extra: [{title: 'Figtree (font, SIL Open Font License 1.1)', file: 'node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt'}],
+      extra: [
+        {title: 'Figtree (font, SIL Open Font License 1.1)', file: 'node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt'},
+        // dekodery z public/decoders nie przechodzą przez bundler, więc wtyczka ich sama nie widzi
+        {title: 'Draco 3D mesh decoder (Apache License 2.0)', file: 'build/licenses/draco.txt'},
+        {title: 'Basis Universal texture transcoder (Apache License 2.0)', file: 'build/licenses/basis-universal.txt'},
+      ],
     }),
   ],
   build: {outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 2000},

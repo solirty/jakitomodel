@@ -30,16 +30,18 @@ export function thirdPartyLicenses({extra = []} = {}) {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, dir]) => {
           const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-          const text = licenseText(dir) ?? `Licencja: ${meta.license ?? 'nieznana'} (pakiet nie zawiera pliku z tekstem licencji).`;
+          const text = licenseText(dir) ?? `License: ${meta.license ?? 'unknown'} (the package does not include a license file).`;
           return `${name} ${meta.version} (${meta.license ?? '?'})\n${'-'.repeat(60)}\n${text}`;
         });
       for (const {title, file} of extra) {
-        if (existsSync(file)) sections.push(`${title}\n${'-'.repeat(60)}\n${readFileSync(file, 'utf8').trim()}`);
+        // brak pliku z licencją przerywa budowanie: wydanie nie może wyjść z niepełnym wykazem
+        if (!existsSync(file)) this.error(`Brak pliku licencji: ${file}`);
+        sections.push(`${title}\n${'-'.repeat(60)}\n${readFileSync(file, 'utf8').trim()}`);
       }
       this.emitFile({
         type: 'asset',
         fileName: 'THIRD_PARTY_LICENSES.txt',
-        source: `Jakitomodel korzysta z poniższego oprogramowania i zasobów.\nThird-party software and assets used by Jakitomodel.\n\n${sections.join('\n\n\n')}\n`,
+        source: `Third-party software and assets used by Jakitomodel.\n\n${sections.join('\n\n\n')}\n`,
       });
     },
   };
