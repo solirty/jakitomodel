@@ -1,3 +1,4 @@
+import type {Lang} from './i18n';
 export type FolderEntry = {
   kind: 'folder';
   name: string;
@@ -38,6 +39,7 @@ export type Settings = {
   wireframe: boolean;
   grid: boolean;
   autoRotate: boolean;
+  lang: Lang;
 };
 
 export type HostApi = {

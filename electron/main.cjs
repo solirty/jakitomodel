@@ -44,7 +44,15 @@ const defaults = {
   wireframe: false,
   grid: true,
   autoRotate: false,
+  lang: 'en',
 };
+
+// Teksty procesu głównego; resztę interfejsu tłumaczy src/lib/i18n.tsx.
+const MAIN_TEXT = {
+  en: {pickFolder: 'Choose a folder with models', notText: 'This is not a text file', tooBig: 'The file is larger than 2 MB'},
+  pl: {pickFolder: 'Wybierz folder z modelami', notText: 'To nie jest plik tekstowy', tooBig: 'Plik jest większy niż 2 MB'},
+};
+const tr = key => (MAIN_TEXT[settings.lang] ?? MAIN_TEXT.en)[key];
 let settings = {...defaults};
 let saveTimer = null;
 
@@ -367,7 +375,7 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle('dialog:pickFolder', async () => {
-    const res = await dialog.showOpenDialog(win, {properties: ['openDirectory'], title: 'Wybierz folder z modelami'});
+    const res = await dialog.showOpenDialog(win, {properties: ['openDirectory'], title: tr('pickFolder')});
     return res.canceled ? null : res.filePaths[0];
   });
 
@@ -384,9 +392,9 @@ app.whenReady().then(async () => {
   ipcMain.handle('shell:reveal', (_e, p) => shell.showItemInFolder(p));
   ipcMain.handle('shell:openExternal', (_e, url) => openExternalSafe(String(url)));
   ipcMain.handle('fs:readDoc', async (_e, p) => {
-    if (typeof p !== 'string' || !isDoc(path.basename(p))) throw new Error('To nie jest plik tekstowy');
+    if (typeof p !== 'string' || !isDoc(path.basename(p))) throw new Error(tr('notText'));
     const {size} = await fs.stat(p);
-    if (size > DOC_MAX_BYTES) throw new Error('Plik jest większy niż 2 MB');
+    if (size > DOC_MAX_BYTES) throw new Error(tr('tooBig'));
     return {text: decodeText(await fs.readFile(p)), format: docFormat(p)};
   });
 

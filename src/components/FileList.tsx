@@ -9,6 +9,7 @@ import {ArrowUturnLeftIcon, CubeIcon, DocumentTextIcon, FolderIcon, ScaleIcon, S
 import {StarIcon as StarSolidIcon} from '@heroicons/react/24/solid';
 import {cachedThumb, requestThumb} from '../lib/thumbs';
 import {formatSize} from '../lib/format';
+import {useT} from '../lib/i18n';
 
 export type Row =
   | {kind: 'up'; path: string; name: string}
@@ -28,6 +29,7 @@ type Props = {
 
 export function FileList({rows, selected, shownPath, favorites, onSelect, onActivate, onFavorite}: Props) {
   const listRef = useRef<HTMLElement>(null);
+  const t = useT();
 
   // zaznaczony wiersz zawsze widoczny, także przy nawigacji strzałkami
   useEffect(() => {
@@ -41,7 +43,7 @@ export function FileList({rows, selected, shownPath, favorites, onSelect, onActi
   }, [selected, rows]);
 
   return (
-    <Stack as="ul" direction="vertical" gap={0} ref={listRef} aria-label="Modele i foldery" className="app-list">
+    <Stack as="ul" direction="vertical" gap={0} ref={listRef} aria-label={t.listLabel} className="app-list">
       {rows.map((row, i) => (
         <FileRow
           key={row.kind + row.path}
@@ -101,6 +103,7 @@ function ModelThumb({path, size, name}: {path: string; size: number; name: strin
 
 const FileRow = memo(function FileRow({row, index, isSelected, isShown, isFavorite, onSelect, onActivate, onFavorite}: RowProps) {
   const isFile = row.kind === 'file';
+  const t = useT();
   const icon = row.kind === 'up' ? ArrowUturnLeftIcon : row.kind === 'folder' ? FolderIcon : row.kind === 'doc' && isLicense(row.name) ? ScaleIcon : DocumentTextIcon;
 
   return (
@@ -146,7 +149,7 @@ const FileRow = memo(function FileRow({row, index, isSelected, isShown, isFavori
                 </Text>
               </Stack>
               <IconButton
-                label={isFavorite ? `Usuń ${row.name} z ulubionych` : `Dodaj ${row.name} do ulubionych`}
+                label={isFavorite ? t.removeFavorite(row.name) : t.addFavorite(row.name)}
                 icon={<Icon icon={isFavorite ? StarSolidIcon : StarIcon} color={isFavorite ? 'primary' : 'secondary'} />}
                 variant="ghost"
                 size="sm"
@@ -157,7 +160,7 @@ const FileRow = memo(function FileRow({row, index, isSelected, isShown, isFavori
             <Stack direction="horizontal" gap={3} vAlign="center">
               <Stack direction="horizontal" width={64} hAlign="end">
                 <Text type="supporting" color="secondary">
-                  {isLicense(row.name) ? 'licencja' : 'tekst'}
+                  {isLicense(row.name) ? t.docLicense : t.docText}
                 </Text>
               </Stack>
               <Stack direction="horizontal" width={64} hAlign="end">

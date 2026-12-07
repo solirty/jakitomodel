@@ -11,6 +11,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { FolderOpenIcon } from "@heroicons/react/24/outline";
 import { baseName, parentOf } from "../lib/path";
+import { useT } from "../lib/i18n";
 
 export type OpenDoc = { path: string; name: string };
 
@@ -28,6 +29,7 @@ export function DocViewer({
   onClose: () => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const t = useT();
 
   useEffect(() => {
     if (!doc) return;
@@ -55,7 +57,7 @@ export function DocViewer({
     <Drawer
       isOpen={doc != null}
       onOpenChange={(open) => !open && onClose()}
-      label={doc ? `Podgląd: ${doc.name}` : "Podgląd dokumentu"}
+      label={doc ? t.docPreview(doc.name) : t.docPreviewEmpty}
       width={680}
     >
       {doc && (
@@ -68,8 +70,8 @@ export function DocViewer({
               onOpenChange={(open) => !open && onClose()}
               endContent={
                 <IconButton
-                  label="Pokaż w folderze"
-                  tooltip="Pokaż w folderze"
+                  label={t.reveal}
+                  tooltip={t.reveal}
                   icon={<Icon icon={FolderOpenIcon} />}
                   variant="ghost"
                   size="sm"
@@ -96,13 +98,13 @@ export function DocViewer({
                 {state.status === "error" && (
                   <Banner
                     status="error"
-                    title="Nie można otworzyć pliku"
+                    title={t.docError}
                     description={state.message}
                   />
                 )}
                 {state.status === "ready" &&
                   (state.text.trim() === "" ? (
-                    <Text color="secondary">Ten plik jest pusty.</Text>
+                    <Text color="secondary">{t.docEmpty}</Text>
                   ) : state.format === "markdown" ? (
                     <Markdown
                       autolink="gfm"

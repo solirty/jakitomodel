@@ -1,19 +1,56 @@
-# Jakitomodel
+<p align="center">
+  <img src="build/icon.png" width="128" height="128" alt="Jakitomodel icon">
+</p>
 
-Desktopowa przeglądarka do szybkiego podglądu modeli 3D z paczek assetów (np. z itch.io). Windows, Electron + React + Three.js.
+<h1 align="center">Jakitomodel</h1>
 
-![Jakitomodel: podgląd modelu, drzewo folderów i lista z miniaturkami](docs/screenshot.png)
+<p align="center">A desktop browser for quickly previewing 3D models from asset packs (for example from itch.io).<br>Windows, Electron + React + Three.js.</p>
 
-## Pobieranie
+![Jakitomodel: model preview, folder tree and a list with thumbnails](docs/screenshot.png)
 
-Najnowsza wersja jest na stronie [Releases](https://github.com/solirty/jakitomodel/releases/latest):
+## Download
 
-- `Jakitomodel-Setup-<wersja>.exe`: instalator. Zainstalowana aplikacja sama sprawdza nowe wersje, pobiera je w tle i instaluje przy zamknięciu (albo od razu, przyciskiem „Uruchom ponownie”).
-- `Jakitomodel-<wersja>-portable.exe`: jeden plik bez instalacji. Nie aktualizuje się sam.
+Get the latest version from the [Releases](https://github.com/solirty/jakitomodel/releases/latest) page:
 
-Pliki nie są podpisane certyfikatem, więc przy pierwszym uruchomieniu Windows SmartScreen pokaże ostrzeżenie „System Windows ochronił komputer”: kliknij „Więcej informacji”, potem „Uruchom mimo to”. Kolejne aktualizacje instalują się już bez tego okna.
+- `Jakitomodel-Setup-<version>.exe`: the installer. The installed app checks for new versions, downloads them in the background and installs them when you close it (or right away with the “Restart” button).
+- `Jakitomodel-<version>-portable.exe`: a single file that runs without installing. It doesn’t update itself.
 
-## Uruchomienie ze źródeł
+The files aren’t code-signed, so the first time you run them Windows SmartScreen shows “Windows protected your PC”: click “More info”, then “Run anyway”. Later updates install without that prompt.
+
+## Features
+
+- Formats: GLB, glTF (including Draco, Meshopt and KTX2 textures), FBX, OBJ with MTL, STL, DAE (Collada), PLY (meshes and point clouds) and 3MF. Textures in PNG, JPG, WEBP, TGA and DDS.
+- Folder library: “Add folder” adds a pack. In the tree, clicking a folder opens and expands it (click again to collapse).
+- List with thumbnails: every model is rendered in the background and the thumbnails are cached on disk, so the second time they show up instantly.
+- Preview on the left: drag to rotate, scroll to zoom, right-drag to pan. A floor grid sized to the model, wireframe view, slow auto-rotation and re-centering.
+- Animations: a list of clips with their length, play, pause and a scrub slider. Characters with an “Idle” clip start with it.
+- Details: triangles, vertices, meshes, materials, textures, bones and dimensions in the file’s units.
+- Lost textures: when an FBX or OBJ points to a path on the author’s computer (like `C:\Users\artist\...`), the app looks for the file by name next to the model, in the folders above it and in their subfolders (`Textures/` and so on). Whatever it can’t find is listed in a warning, and the model is drawn in its material color instead of black.
+- Drag a model into a game engine, Blender or Explorer. A glTF brings its `.bin` and textures along, an OBJ its `.mtl`.
+- README, LICENSE and CREDITS files from a pack open in a side panel with formatting.
+- Search in the current folder and all its subfolders, plus favorites from the whole library.
+- English and Polish interface: switch with the language button in the top right corner.
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| ↑ ↓ | previous and next model |
+| ← → | rotate the view by 30° (90° with Shift) |
+| Space | play or pause the animation |
+| [ ] | previous and next animation |
+| W | wireframe |
+| G | floor grid |
+| R | slow rotation |
+| C or Home | center the view |
+| F | favorite |
+| Enter | open a folder or document |
+| Backspace | up one folder |
+| Ctrl+F or / | search |
+
+Settings (library, favorites, preview toggles, light/dark mode, language) are saved in `%APPDATA%\Jakitomodel\settings.json`, thumbnails in `%APPDATA%\Jakitomodel\thumbs`.
+
+## Running from source
 
 ```powershell
 npm install
@@ -23,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Tryb deweloperski: Vite na porcie 5198 i okno Electrona z odświeżaniem na żywo.
+Development mode: Vite on port 5198 and an Electron window with live reload.
 
 ```powershell
 npm run build
@@ -33,22 +70,22 @@ npm run build
 npm start
 ```
 
-`build` sprawdza typy i buduje interfejs do `dist/`, a `start` uruchamia aplikację z tego buildu.
+`build` type-checks and builds the interface into `dist/`, and `start` runs the app from that build.
 
-## Plik .exe
+## Building the .exe
 
 ```powershell
 npm run dist
 ```
 
-Do folderu `release/` trafiają:
+The `release/` folder gets:
 
-- `Jakitomodel-Setup-<wersja>.exe`: instalator z wyborem folderu i skrótem na pulpicie.
-- `Jakitomodel-<wersja>-portable.exe`: jeden plik, który uruchamia się bez instalacji.
+- `Jakitomodel-Setup-<version>.exe`: an installer with a folder choice and a desktop shortcut.
+- `Jakitomodel-<version>-portable.exe`: a single file that runs without installing.
 
-Obok exe trafiają `LICENSE.txt` i `THIRD_PARTY_LICENSES.txt` z licencjami użytych bibliotek. Ikonę rysuje skrypt `build/make-icon.mjs`.
+`LICENSE.txt` and `THIRD_PARTY_LICENSES.txt` (licenses of the bundled libraries) are placed next to the exe. The icon is drawn by `build/make-icon.mjs`.
 
-## Nowe wydanie
+## Publishing a release
 
 ```powershell
 npm version patch
@@ -58,40 +95,12 @@ npm version patch
 git push --follow-tags
 ```
 
-`npm version` podbija wersję w `package.json` i tworzy tag `v<wersja>` (zamiast `patch` może być `minor` albo `major`). Wypchnięty tag uruchamia GitHub Actions (`.github/workflows/release.yml`), które budują instalator i wersję portable na Windowsie i publikują je jako Release razem z `latest.yml`, z którego korzystają automatyczne aktualizacje.
+`npm version` bumps the version in `package.json` and creates a `v<version>` tag (use `minor` or `major` instead of `patch` as needed). The pushed tag starts GitHub Actions (`.github/workflows/release.yml`), which builds the installer and the portable version on Windows and publishes them as a release together with `latest.yml`, the file the auto-updater reads.
 
-## Co umie
+## Translations
 
-- Formaty: GLB, glTF (także z Draco, Meshopt i teksturami KTX2), FBX, OBJ z MTL, STL, DAE (Collada), PLY (siatki i chmury punktów), 3MF. Tekstury PNG, JPG, WEBP, TGA i DDS.
-- Biblioteka folderów: „Dodaj folder” dodaje paczkę, a w drzewie kliknięcie w folder otwiera go i rozwija (drugie kliknięcie zwija).
-- Lista z miniaturkami: każdy model jest renderowany w tle, a miniaturki zapisują się na dysku, więc drugi raz pojawiają się od razu.
-- Podgląd po lewej: obrót myszą, kółko przybliża, prawy przycisk przesuwa. Podłoga z siatką dopasowaną do wielkości modelu, widok siatki modelu (wireframe), powolne obracanie, wyśrodkowanie.
-- Animacje: lista klipów z długością, odtwarzanie, pauza i przewijanie suwakiem. Postać z animacją „Idle” startuje od niej.
-- Szczegóły: trójkąty, wierzchołki, siatki, materiały, tekstury, kości i wymiary w jednostkach pliku.
-- Zgubione tekstury: gdy FBX albo OBJ wskazuje ścieżkę z komputera autora (np. `C:\Users\artist\...`), aplikacja szuka pliku po nazwie obok modelu, w folderach wyżej i w ich podfolderach (`Textures/` itp.). Czego nie znajdzie, wypisuje w ostrzeżeniu, a model rysuje w kolorze materiału zamiast na czarno.
-- Przeciąganie modelu do silnika gry, Blendera lub Eksploratora. glTF jedzie razem ze swoim `.bin` i teksturami, OBJ razem z `.mtl`.
-- README, LICENSE i CREDITS z paczki otwierają się w panelu bocznym z formatowaniem.
-- Wyszukiwanie w bieżącym folderze i wszystkich podfolderach, ulubione z całej biblioteki.
+All interface text lives in `src/lib/i18n.tsx`: one dictionary per language, with English as the default. To add a language, copy the `pl` dictionary, translate it and add an entry to `LANGUAGES`. TypeScript reports any missing key.
 
-## Klawisze
+## License
 
-| Klawisz | Działanie |
-| --- | --- |
-| ↑ ↓ | poprzedni i następny model |
-| ← → | obrót widoku o 30° (z Shift o 90°) |
-| Spacja | odtwarzaj lub pauzuj animację |
-| [ ] | poprzednia i następna animacja |
-| W | siatka modelu |
-| G | podłoga |
-| R | powolne obracanie |
-| C albo Home | wyśrodkuj widok |
-| F | ulubione |
-| Enter | otwórz folder lub dokument |
-| Backspace | folder wyżej |
-| Ctrl+F albo / | wyszukiwanie |
-
-Ustawienia (biblioteka, ulubione, przełączniki podglądu, tryb jasny/ciemny) zapisują się w `%APPDATA%\Jakitomodel\settings.json`, miniaturki w `%APPDATA%\Jakitomodel\thumbs`.
-
-## Licencja
-
-[MIT](LICENSE). Licencje bibliotek i fontu Figtree (SIL OFL 1.1) są w `THIRD_PARTY_LICENSES.txt`, który powstaje przy budowaniu.
+[MIT](LICENSE). Licenses of the bundled libraries and of the Figtree font (SIL OFL 1.1) are in `THIRD_PARTY_LICENSES.txt`, generated during the build.

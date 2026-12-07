@@ -2,7 +2,7 @@
   "name": "jakitomodel",
   "productName": "Jakitomodel",
   "version": "0.1.0",
-  "description": "Szybki podgląd modeli 3D z paczek assetów",
+  "description": "Quick preview of 3D models from asset packs",
   "private": true,
   "main": "electron/main.cjs",
   "scripts": {

@@ -10,6 +10,7 @@ import {MTLLoader} from 'three/examples/jsm/loaders/MTLLoader.js';
 import {STLLoader} from 'three/examples/jsm/loaders/STLLoader.js';
 import {PLYLoader} from 'three/examples/jsm/loaders/PLYLoader.js';
 import {ColladaLoader} from 'three/examples/jsm/loaders/ColladaLoader.js';
+import {strings} from './i18n';
 import {ThreeMFLoader} from 'three/examples/jsm/loaders/3MFLoader.js';
 import {TGALoader} from 'three/examples/jsm/loaders/TGALoader.js';
 import {DDSLoader} from 'three/examples/jsm/loaders/DDSLoader.js';
@@ -173,7 +174,7 @@ export async function loadModel(path: string, renderer: THREE.WebGLRenderer): Pr
     }
     case 'dae': {
       const collada = await new ColladaLoader(manager).loadAsync(url);
-      if (!collada) throw new Error('Pusty plik Collada');
+      if (!collada) throw new Error(strings().errCollada);
       object = collada.scene;
       animations = collada.scene.animations ?? [];
       break;
@@ -183,7 +184,7 @@ export async function loadModel(path: string, renderer: THREE.WebGLRenderer): Pr
       break;
     }
     default:
-      throw new Error(`Format .${ext} nie jest obsługiwany`);
+      throw new Error(strings().errUnsupported(ext));
   }
 
   await settled();
@@ -208,7 +209,7 @@ export async function loadModel(path: string, renderer: THREE.WebGLRenderer): Pr
 
   // wieloznaczne nazwy z pliku (Take 001, mixamo.com) zamieniamy na czytelne
   animations.forEach((clip, i) => {
-    if (!clip.name || /^(take\s*0*1|mixamo\.com|animation|default|anim)$/i.test(clip.name)) clip.name = animations.length > 1 ? `Animacja ${i + 1}` : 'Animacja';
+    if (!clip.name || /^(take\s*0*1|mixamo\.com|animation|default|anim)$/i.test(clip.name)) clip.name = strings().clipName(animations.length > 1 ? i + 1 : null);
   });
 
   return {object, animations, missing: [...missing]};

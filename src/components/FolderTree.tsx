@@ -5,6 +5,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {FolderIcon, FolderOpenIcon, XMarkIcon, ArchiveBoxIcon} from '@heroicons/react/24/outline';
 import type {FolderEntry} from '../lib/types';
+import {useT} from '../lib/i18n';
 import {baseName, chainFrom, isInside} from '../lib/path';
 
 type Props = {
@@ -21,9 +22,10 @@ function LoadOnShow({path, onLoad}: {path: string; onLoad: (p: string) => void})
   useEffect(() => {
     onLoad(path);
   }, [path, onLoad]);
+  const t = useT();
   return (
     <Text type="supporting" color="secondary">
-      Wczytywanie…
+      {t.treeLoading}
     </Text>
   );
 }
@@ -45,6 +47,7 @@ function toggleFromRow(target: HTMLElement | null, isCurrent: boolean) {
 }
 
 export function FolderTree({roots, childrenOf, current, onOpen, onLoad, onRemoveRoot}: Props) {
+  const t = useT();
   const items = useMemo(() => {
     const root = current ? roots.find(r => isInside(current, r)) : undefined;
     const openChain = new Set(root && current ? chainFrom(root, current).slice(0, -1).map(p => p.toLowerCase()) : []);
@@ -64,8 +67,8 @@ export function FolderTree({roots, childrenOf, current, onOpen, onLoad, onRemove
         startContent: <Icon icon={isRoot ? ArchiveBoxIcon : isCurrent ? FolderOpenIcon : FolderIcon} size="xsm" color={isCurrent ? 'primary' : 'secondary'} />,
         endContent: isRoot ? (
           <IconButton
-            label={`Usuń ${name} z biblioteki`}
-            tooltip="Usuń z biblioteki (pliki zostają na dysku)"
+            label={t.removeRoot(name)}
+            tooltip={t.removeRootTip}
             icon={<Icon icon={XMarkIcon} />}
             variant="ghost"
             size="sm"
@@ -83,7 +86,7 @@ export function FolderTree({roots, childrenOf, current, onOpen, onLoad, onRemove
     };
 
     return roots.map(r => build(r, baseName(r), true, true));
-  }, [roots, childrenOf, current, onOpen, onLoad, onRemoveRoot]);
+  }, [roots, childrenOf, current, onOpen, onLoad, onRemoveRoot, t]);
 
   return <TreeList items={items} density="compact" />;
 }

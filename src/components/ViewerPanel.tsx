@@ -28,7 +28,8 @@ import {
 import {StarIcon as StarSolidIcon} from '@heroicons/react/24/solid';
 import type {AnimState, ModelInfo} from '../lib/viewer';
 import type {FileEntry} from '../lib/types';
-import {formatClock, formatCount, formatDimension, formatSize, plural} from '../lib/format';
+import {formatClock, formatCount, formatDimension, formatSize} from '../lib/format';
+import {useT} from '../lib/i18n';
 import {baseName, parentOf} from '../lib/path';
 
 export type ModelState = {file: FileEntry; status: 'loading'} | {file: FileEntry; status: 'error'; message: string} | {file: FileEntry; status: 'ready'; info: ModelInfo};
@@ -55,6 +56,7 @@ type Props = {
 
 export function ViewerPanel(props: Props) {
   const {model, anim} = props;
+  const t = useT();
   const file = model?.file ?? null;
   const info = model?.status === 'ready' ? model.info : null;
   const folder = file ? parentOf(file.path) : null;
@@ -73,8 +75,8 @@ export function ViewerPanel(props: Props) {
             </Text>
           </Stack>
           <Stack direction="horizontal" gap={1}>
-            <IconButton label="Pokaż w folderze" tooltip="Pokaż w folderze" icon={<Icon icon={FolderOpenIcon} />} variant="ghost" size="sm" onClick={props.onReveal} />
-            <IconButton label="Kopiuj ścieżkę" tooltip="Kopiuj ścieżkę" icon={<Icon icon={ClipboardDocumentIcon} />} variant="ghost" size="sm" onClick={props.onCopy} />
+            <IconButton label={t.reveal} tooltip={t.reveal} icon={<Icon icon={FolderOpenIcon} />} variant="ghost" size="sm" onClick={props.onReveal} />
+            <IconButton label={t.copyPath} tooltip={t.copyPath} icon={<Icon icon={ClipboardDocumentIcon} />} variant="ghost" size="sm" onClick={props.onCopy} />
           </Stack>
         </Stack>
       ) : null}
@@ -86,11 +88,11 @@ export function ViewerPanel(props: Props) {
           className="app-canvas3d"
           tabIndex={-1}
           role="img"
-          aria-label={file ? `Podgląd 3D: ${file.name}. Przeciągnij, żeby obrócić, kółko przybliża.` : 'Podgląd 3D'}
+          aria-label={file ? t.canvas(file.name) : t.canvasEmpty}
         />
         {model?.status === 'loading' && (
           <Stack hAlign="center" vAlign="center" className="app-viewport-overlay">
-            <Spinner label="Wczytywanie modelu" />
+            <Spinner label={t.loadingModel} />
           </Stack>
         )}
       </Stack>
@@ -100,7 +102,7 @@ export function ViewerPanel(props: Props) {
       {file && model?.status !== 'error' && (
         <Stack direction="horizontal" gap={1} vAlign="center">
           <ToggleButton
-            label="Podłoga (G)"
+            label={t.floor}
             isIconOnly
             isPressed={props.grid}
             onPressedChange={props.onGrid}
@@ -108,7 +110,7 @@ export function ViewerPanel(props: Props) {
             pressedIcon={<Icon icon={Squares2X2Icon} color="primary" />}
           />
           <ToggleButton
-            label="Siatka modelu (W)"
+            label={t.wireframe}
             isIconOnly
             isPressed={props.wireframe}
             onPressedChange={props.onWireframe}
@@ -116,17 +118,17 @@ export function ViewerPanel(props: Props) {
             pressedIcon={<Icon icon={CubeTransparentIcon} color="primary" />}
           />
           <ToggleButton
-            label="Obracaj powoli (R)"
+            label={t.autoRotate}
             isIconOnly
             isPressed={props.autoRotate}
             onPressedChange={props.onAutoRotate}
             icon={<Icon icon={ArrowPathIcon} />}
             pressedIcon={<Icon icon={ArrowPathIcon} color="primary" />}
           />
-          <IconButton label="Wyśrodkuj widok (C)" tooltip="Wyśrodkuj widok (C)" icon={<Icon icon={ViewfinderCircleIcon} />} variant="ghost" onClick={props.onFrame} />
+          <IconButton label={t.frame} tooltip={t.frame} icon={<Icon icon={ViewfinderCircleIcon} />} variant="ghost" onClick={props.onFrame} />
           <StackItem size="fill" />
           <ToggleButton
-            label="Ulubiony (F)"
+            label={t.favorite}
             isIconOnly
             isPressed={props.isFavorite}
             onPressedChange={props.onFavorite}
@@ -136,33 +138,33 @@ export function ViewerPanel(props: Props) {
         </Stack>
       )}
 
-      {model?.status === 'error' && <Banner status="error" title="Nie można otworzyć modelu" description={model.message} />}
+      {model?.status === 'error' && <Banner status="error" title={t.openError} description={model.message} />}
       {info && info.missing.length > 0 && (
         <Banner
           status="warning"
-          title={`Brakuje ${info.missing.length} ${plural(info.missing.length, 'pliku', 'plików', 'plików')}`}
-          description={`Model wskazuje pliki, których nie ma w paczce ani obok niej: ${info.missing.slice(0, 6).join(', ')}${info.missing.length > 6 ? '…' : ''}`}
+          title={t.missingTitle(info.missing.length)}
+          description={t.missingText(`${info.missing.slice(0, 6).join(', ')}${info.missing.length > 6 ? '…' : ''}`)}
         />
       )}
       {info && !info.hasMesh && (
         <Banner
           status="info"
-          title={info.bones ? 'Sam szkielet z animacją' : 'Pusty model'}
-          description={info.bones ? 'Ten plik nie ma siatki, tylko kości. Takie pliki zwykle dokłada się do postaci jako animację.' : 'W pliku nie ma żadnej siatki do pokazania.'}
+          title={info.bones ? t.skeletonTitle : t.emptyModelTitle}
+          description={info.bones ? t.skeletonText : t.emptyModelText}
         />
       )}
 
       {info && info.clips.length > 0 && <Animations clips={info.clips} anim={anim} onClip={props.onClip} onPlay={props.onPlay} onSeek={props.onSeek} />}
 
       {info && (
-        <MetadataList title={<Heading level={3}>Szczegóły</Heading>} label={{width: 120}}>
-          <MetadataListItem label="Trójkąty">{formatCount(info.triangles)}</MetadataListItem>
-          <MetadataListItem label="Wierzchołki">{formatCount(info.vertices)}</MetadataListItem>
-          <MetadataListItem label="Siatki">{formatCount(info.meshes)}</MetadataListItem>
-          <MetadataListItem label="Materiały">{formatCount(info.materials)}</MetadataListItem>
-          <MetadataListItem label="Tekstury">{formatCount(info.textures)}</MetadataListItem>
-          {info.bones > 0 && <MetadataListItem label="Kości">{formatCount(info.bones)}</MetadataListItem>}
-          <MetadataListItem label="Wymiary">{formatDimension(info.size)}</MetadataListItem>
+        <MetadataList title={<Heading level={3}>{t.details}</Heading>} label={{width: 120}}>
+          <MetadataListItem label={t.triangles}>{formatCount(info.triangles)}</MetadataListItem>
+          <MetadataListItem label={t.vertices}>{formatCount(info.vertices)}</MetadataListItem>
+          <MetadataListItem label={t.meshes}>{formatCount(info.meshes)}</MetadataListItem>
+          <MetadataListItem label={t.materials}>{formatCount(info.materials)}</MetadataListItem>
+          <MetadataListItem label={t.textures}>{formatCount(info.textures)}</MetadataListItem>
+          {info.bones > 0 && <MetadataListItem label={t.bones}>{formatCount(info.bones)}</MetadataListItem>}
+          <MetadataListItem label={t.dimensions}>{formatDimension(info.size)}</MetadataListItem>
         </MetadataList>
       )}
 
@@ -175,7 +177,7 @@ export function ViewerPanel(props: Props) {
           className="app-dragsource"
           draggable
           tabIndex={0}
-          aria-label={`Przeciągnij ${file.name} do projektu`}
+          aria-label={t.dragLabel(file.name)}
           onDragStart={(e: React.DragEvent) => {
             e.preventDefault();
             window.host.startDrag(file.path);
@@ -183,7 +185,7 @@ export function ViewerPanel(props: Props) {
         >
           <Icon icon={HandRaisedIcon} size="sm" color="secondary" />
           <Text type="supporting" color="secondary">
-            Przeciągnij stąd do silnika gry, Blendera albo folderu
+            {t.dragHint}
           </Text>
         </Stack>
       )}
@@ -192,17 +194,18 @@ export function ViewerPanel(props: Props) {
 }
 
 function Animations({clips, anim, onClip, onPlay, onSeek}: {clips: ModelInfo['clips']; anim: AnimState; onClip: (i: number) => void; onPlay: (on: boolean) => void; onSeek: (t: number) => void}) {
+  const t = useT();
   return (
     <Stack direction="vertical" gap={2}>
       <Stack direction="horizontal" hAlign="between" vAlign="center">
-        <Heading level={3}>Animacje</Heading>
+        <Heading level={3}>{t.animations}</Heading>
         <Text type="supporting" color="secondary">
-          {clips.length} {plural(clips.length, 'animacja', 'animacje', 'animacji')}
+          {t.animationCount(clips.length)}
         </Text>
       </Stack>
       <Stack direction="horizontal" gap={3} vAlign="center">
         <Button
-          label={anim.isPlaying ? 'Pauza' : 'Odtwórz'}
+          label={anim.isPlaying ? t.pause : t.play}
           variant="primary"
           size="sm"
           icon={<Icon icon={anim.isPlaying ? PauseIcon : PlayIcon} />}
@@ -211,7 +214,7 @@ function Animations({clips, anim, onClip, onPlay, onSeek}: {clips: ModelInfo['cl
         />
         <StackItem size="fill">
           <Slider
-            label="Czas animacji"
+            label={t.animationTime}
             isLabelHidden
             min={0}
             max={Math.max(1, Math.round(anim.duration * 100))}
@@ -225,7 +228,7 @@ function Animations({clips, anim, onClip, onPlay, onSeek}: {clips: ModelInfo['cl
           {formatClock(anim.time)}
         </Text>
       </Stack>
-      <Stack as="ul" direction="vertical" className="app-list app-clips" aria-label="Lista animacji">
+      <Stack as="ul" direction="vertical" className="app-list app-clips" aria-label={t.animationList}>
         {clips.map((clip, i) => (
           <Stack as="li" direction="vertical" key={i}>
             <Item
@@ -249,20 +252,21 @@ function Animations({clips, anim, onClip, onPlay, onSeek}: {clips: ModelInfo['cl
 }
 
 function EmptyViewer() {
+  const t = useT();
   return (
     <Stack direction="vertical" gap={4}>
-      <Exploded intensity={0.4} aria-label="Model rozłożony na części czeka na pierwszy plik" />
+      <Exploded intensity={0.4} aria-label={t.emptyViewerFigure} />
       <Stack direction="vertical" gap={2}>
-        <Heading level={2}>Nic jeszcze nie oglądasz</Heading>
-        <Text color="secondary">Kliknij model na liście albo zaznacz go strzałkami. Każdy zaznaczony model od razu pojawia się tutaj.</Text>
+        <Heading level={2}>{t.emptyViewerTitle}</Heading>
+        <Text color="secondary">{t.emptyViewerText}</Text>
       </Stack>
       <Stack direction="vertical" gap={2}>
-        <ShortcutRow keys="↑ ↓" text="poprzedni i następny model" />
-        <ShortcutRow keys="← →" text="obróć widok" />
-        <ShortcutRow keys="Space" text="odtwarzaj lub pauzuj animację" />
-        <ShortcutRow keys="Enter" text="otwórz folder lub dokument" />
-        <ShortcutRow keys="Backspace" text="folder wyżej" />
-        <ShortcutRow keys="F" text="dodaj do ulubionych" />
+        <ShortcutRow keys="↑ ↓" text={t.shortcutPrevNext} />
+        <ShortcutRow keys="← →" text={t.shortcutRotate} />
+        <ShortcutRow keys={t.spaceKey} text={t.shortcutPlay} />
+        <ShortcutRow keys="Enter" text={t.shortcutOpen} />
+        <ShortcutRow keys="Backspace" text={t.shortcutUp} />
+        <ShortcutRow keys="F" text={t.shortcutFavorite} />
       </Stack>
     </Stack>
   );

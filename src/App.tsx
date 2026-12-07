@@ -18,7 +18,8 @@ import {VisuallyHidden} from '@astryxdesign/core/VisuallyHidden';
 import {useToast} from '@astryxdesign/core/Toast';
 import {Kbd} from '@astryxdesign/core/Kbd';
 import {Drawer as DrawerFigure, Query} from '@lucasmarkes/hairline/react';
-import {FolderPlusIcon, MagnifyingGlassIcon, MoonIcon, StarIcon, SunIcon} from '@heroicons/react/24/outline';
+import {DropdownMenu, DropdownMenuRadioGroup, DropdownMenuRadioItem} from '@astryxdesign/core/DropdownMenu';
+import {FolderPlusIcon, LanguageIcon, MagnifyingGlassIcon, MoonIcon, StarIcon, SunIcon} from '@heroicons/react/24/outline';
 
 import {appTheme} from './theme';
 import {ViewerPanel} from './components/ViewerPanel';
@@ -28,7 +29,7 @@ import {DocViewer, type OpenDoc} from './components/DocViewer';
 import {useViewer} from './lib/useViewer';
 import {cancelThumbs} from './lib/thumbs';
 import {baseName, chainFrom, isInside, parentOf, relativeTo} from './lib/path';
-import {plural} from './lib/format';
+import {I18nProvider, LANGUAGES, useT, type Lang} from './lib/i18n';
 import type {FileEntry, FolderEntry, Listing, Settings} from './lib/types';
 
 const SEARCH_LIMIT = 500;
@@ -46,15 +47,17 @@ export function App() {
   }, []);
 
   return (
-    <Theme theme={appTheme} mode={settings?.mode ?? 'system'}>
-      {settings ? (
-        <Shell settings={settings} update={update} />
-      ) : (
-        <Stack height="100%" hAlign="center" vAlign="center">
-          <Spinner label="Wczytywanie biblioteki" />
-        </Stack>
-      )}
-    </Theme>
+    <I18nProvider lang={settings?.lang ?? 'en'}>
+      <Theme theme={appTheme} mode={settings?.mode ?? 'system'}>
+        {settings ? (
+          <Shell settings={settings} update={update} />
+        ) : (
+          <Stack height="100%" hAlign="center" vAlign="center">
+            <Spinner label="Loading library" />
+          </Stack>
+        )}
+      </Theme>
+    </I18nProvider>
   );
 }
 
@@ -63,6 +66,7 @@ type SearchState = {status: 'idle'} | {status: 'loading'; root: string} | {statu
 
 function Shell({settings, update}: {settings: Settings; update: (patch: Partial<Settings>) => void}) {
   const {mode} = useTheme();
+  const t = useT();
   const showToast = useToast();
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -86,13 +90,13 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
     () =>
       window.host.onUpdateReady(version =>
         showToast({
-          body: `Wersja ${version} jest gotowa. Zainstaluje się przy zamknięciu albo teraz.`,
+          body: t.updateReady(version),
           uniqueID: 'update',
           isAutoHide: false,
-          endContent: <Button label="Uruchom ponownie" variant="secondary" size="sm" onClick={() => window.host.installUpdate()} />,
+          endContent: <Button label={t.restart} variant="secondary" size="sm" onClick={() => window.host.installUpdate()} />,
         }),
       ),
-    [showToast],
+    [showToast, t],
   );
 
   const viewerPanel = useResizable({defaultSize: 440, minSize: 340, maxSize: 720, autoSaveId: 'panel-viewer'});
@@ -201,13 +205,13 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
     const {listing} = list;
     const rows: Row[] = [];
     const parent = parentOf(listing.path);
-    if (!isAtRoot && parent) rows.push({kind: 'up', path: parent, name: 'Folder wyżej'});
+    if (!isAtRoot && parent) rows.push({kind: 'up', path: parent, name: t.folderUp});
     for (const f of listing.folders) rows.push({kind: 'folder', path: f.path, name: f.name});
     // README i LICENSE od razu pod folderami: przy paczkach z itch.io to pierwsze, co warto przeczytać
     for (const d of listing.docs ?? []) rows.push({kind: 'doc', path: d.path, name: d.name, format: d.format, size: d.size});
     for (const f of listing.files) rows.push({...f, kind: 'file'});
     return {rows, totalMatches: listing.files.length};
-  }, [view, settings.favorites, trimmed, search, current, list, isAtRoot]);
+  }, [view, settings.favorites, trimmed, search, current, list, isAtRoot, t]);
 
   // po zmianie zawartości: zaznacz folder, z którego wróciliśmy, albo pierwszy plik
   useEffect(() => {
@@ -344,19 +348,19 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
   const crumbs = root && current ? chainFrom(root, current) : [];
 
   const header = (
-    <LayoutHeader hasDivider padding={2} label="Pasek narzędzi">
+    <LayoutHeader hasDivider padding={2} label={t.toolbar}>
       <Stack direction="horizontal" gap={3} vAlign="center" paddingInline={2}>
         <Text weight="semibold" textWrap="nowrap">
           Jakitomodel
         </Text>
         <StackItem size="fill" style={{minWidth: 0}}>
           {view === 'favorites' ? (
-            <Breadcrumbs label="Położenie">
-              <BreadcrumbItem onClick={() => setView('folder')}>Biblioteka</BreadcrumbItem>
-              <BreadcrumbItem isCurrent>Ulubione</BreadcrumbItem>
+            <Breadcrumbs label={t.location}>
+              <BreadcrumbItem onClick={() => setView('folder')}>{t.library}</BreadcrumbItem>
+              <BreadcrumbItem isCurrent>{t.favorites}</BreadcrumbItem>
             </Breadcrumbs>
           ) : crumbs.length ? (
-            <Breadcrumbs label="Położenie">
+            <Breadcrumbs label={t.location}>
               {crumbs.map((p, i) => (
                 <BreadcrumbItem key={p} isCurrent={i === crumbs.length - 1} onClick={i === crumbs.length - 1 ? undefined : () => openFolder(p)}>
                   {baseName(p)}
@@ -367,14 +371,14 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
         </StackItem>
         <Stack direction="horizontal" width={300} ref={searchRef as React.Ref<HTMLElement>}>
           <TextInput
-            label={view === 'favorites' ? 'Szukaj w ulubionych' : 'Szukaj w tym folderze i podfolderach'}
+            label={view === 'favorites' ? t.searchFavorites : t.searchFolderLabel}
             isLabelHidden
             type="search"
             size="md"
             width="100%"
             value={query}
             onChange={setQuery}
-            placeholder={view === 'favorites' ? 'Szukaj w ulubionych' : 'Szukaj w folderze'}
+            placeholder={view === 'favorites' ? t.searchFavorites : t.searchFolder}
             startIcon={MagnifyingGlassIcon}
             hasSpellCheck={false}
             hasClear
@@ -383,17 +387,17 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
           />
         </Stack>
         <ToggleButton
-          label="Ulubione"
+          label={t.favorites}
           isPressed={view === 'favorites'}
           onPressedChange={on => setView(on ? 'favorites' : 'folder')}
           icon={<Icon icon={StarIcon} />}
         >
-          Ulubione
+          {t.favorites}
         </ToggleButton>
-        <Button label="Dodaj folder" variant="secondary" icon={<Icon icon={FolderPlusIcon} />} onClick={addFolder} />
+        <Button label={t.addFolder} variant="secondary" icon={<Icon icon={FolderPlusIcon} />} onClick={addFolder} />
         <IconButton
-          label={mode === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
-          tooltip={mode === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
+          label={mode === 'dark' ? t.lightMode : t.darkMode}
+          tooltip={mode === 'dark' ? t.lightMode : t.darkMode}
           variant="ghost"
           icon={<Icon icon={mode === 'dark' ? SunIcon : MoonIcon} />}
           onClick={() => {
@@ -402,23 +406,33 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
             window.host.setMode(next);
           }}
         />
+        <DropdownMenu
+          alignment="end"
+          renderTrigger={props => <IconButton {...props} label={t.language} tooltip={t.language} variant="ghost" icon={<Icon icon={LanguageIcon} />} />}
+        >
+          <DropdownMenuRadioGroup label={t.language} value={settings.lang} onChange={value => update({lang: value as Lang})}>
+            {LANGUAGES.map(l => (
+              <DropdownMenuRadioItem key={l.value} value={l.value} label={l.label} />
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenu>
       </Stack>
     </LayoutHeader>
   );
 
-  const listTitle = view === 'favorites' ? 'Ulubione' : trimmed ? `Wyniki dla „${query.trim()}”` : current ? baseName(current) : 'Biblioteka';
+  const listTitle = view === 'favorites' ? t.favorites : trimmed ? t.resultsFor(query.trim()) : current ? baseName(current) : t.library;
   const listMeta =
     view === 'favorites'
-      ? `${fileCount} ${plural(fileCount, 'model', 'modele', 'modeli')}`
+      ? t.models(fileCount)
       : trimmed
         ? totalMatches > SEARCH_LIMIT
-          ? `Pokazano ${SEARCH_LIMIT} z ${totalMatches}. Zawęź wyszukiwanie.`
-          : `${totalMatches} ${plural(totalMatches, 'model', 'modele', 'modeli')} w tym folderze i podfolderach`
+          ? t.showingOf(SEARCH_LIMIT, totalMatches)
+          : t.modelsBelow(totalMatches)
         : list.status === 'ready'
           ? [
-              folderCount ? `${folderCount} ${plural(folderCount, 'folder', 'foldery', 'folderów')}` : null,
-              docCount ? `${docCount} ${plural(docCount, 'dokument', 'dokumenty', 'dokumentów')}` : null,
-              `${fileCount} ${plural(fileCount, 'model', 'modele', 'modeli')}`,
+              folderCount ? t.folders(folderCount) : null,
+              docCount ? t.documents(docCount) : null,
+              t.models(fileCount),
             ]
               .filter(Boolean)
               .join(', ')
@@ -429,13 +443,13 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
       return (
         <Stack direction="vertical" hAlign="center" vAlign="center" height="100%" padding={6}>
           <Stack direction="vertical" width={280}>
-            <DrawerFigure intensity={0.5} aria-label="Szuflada czeka na pierwszy folder" />
+            <DrawerFigure intensity={0.5} aria-label={t.emptyLibraryFigure} />
           </Stack>
           <EmptyState
             headingLevel={2}
-            title="Dodaj pierwszy folder z modelami"
-            description="Wskaż rozpakowaną paczkę assetów, na przykład z itch.io. Aplikacja tylko czyta pliki, niczego nie kopiuje ani nie zmienia."
-            actions={<Button label="Wybierz folder" variant="primary" icon={<Icon icon={FolderPlusIcon} />} onClick={addFolder} />}
+            title={t.emptyLibraryTitle}
+            description={t.emptyLibraryText}
+            actions={<Button label={t.chooseFolder} variant="primary" icon={<Icon icon={FolderPlusIcon} />} onClick={addFolder} />}
           />
         </Stack>
       );
@@ -443,7 +457,7 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
     if (view === 'folder' && !trimmed && (list.status === 'loading' || list.status === 'idle')) {
       return (
         <Stack direction="vertical" gap={2} padding={4} aria-busy="true">
-          <VisuallyHidden>Wczytywanie folderu</VisuallyHidden>
+          <VisuallyHidden>{t.loadingFolder}</VisuallyHidden>
           {Array.from({length: 10}, (_, i) => (
             <Skeleton key={i} height={28} index={i} />
           ))}
@@ -454,12 +468,12 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
       return (
         <EmptyState
           headingLevel={2}
-          title="Nie można otworzyć tego folderu"
-          description={`Folder mógł zostać przeniesiony albo brakuje uprawnień. ${list.message}`}
+          title={t.folderErrorTitle}
+          description={t.folderErrorText(list.message)}
           actions={
             <Stack direction="horizontal" gap={2}>
-              <Button label="Spróbuj ponownie" variant="secondary" onClick={() => openFolder(list.path)} />
-              {root && <Button label="Wróć do początku biblioteki" variant="ghost" onClick={() => openFolder(root)} />}
+              <Button label={t.retry} variant="secondary" onClick={() => openFolder(list.path)} />
+              {root && <Button label={t.backToRoot} variant="ghost" onClick={() => openFolder(root)} />}
             </Stack>
           }
         />
@@ -468,8 +482,8 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
     if (trimmed && view === 'folder' && search.status !== 'ready') {
       return (
         <Stack direction="vertical" hAlign="center" vAlign="center" height="100%" gap={3}>
-          <Spinner label="Przeszukiwanie podfolderów" />
-          <Text color="secondary">Przeszukuję podfoldery…</Text>
+          <Spinner label={t.searchingSubfolders} />
+          <Text color="secondary">{t.searchingSubfoldersText}</Text>
         </Stack>
       );
     }
@@ -479,8 +493,8 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
           <EmptyState
             headingLevel={2}
             icon={<Icon icon={StarIcon} size="lg" color="secondary" />}
-            title="Nie masz jeszcze ulubionych"
-            description="Naciśnij F albo gwiazdkę przy pliku. Ulubione zbierają modele z różnych paczek w jednym miejscu."
+            title={t.noFavoritesTitle}
+            description={t.noFavoritesText}
           />
         );
       }
@@ -488,17 +502,17 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
         return (
           <Stack direction="vertical" hAlign="center" vAlign="center" height="100%" padding={6}>
             <Stack direction="vertical" width={200}>
-              <Query intensity={0.5} aria-label="Znak zapytania" />
+              <Query intensity={0.5} aria-label={t.questionMark} />
             </Stack>
             <EmptyState
               headingLevel={2}
-              title={`Nic nie pasuje do „${query.trim()}”`}
-              description="Szukam w nazwach plików i folderów. Spróbuj krótszego słowa albo angielskiej nazwy, bo paczki zwykle są po angielsku."
+              title={t.noMatch(query.trim())}
+              description={t.noMatchText}
               actions={
                 <Stack direction="horizontal" gap={2}>
                   {view === 'folder' && root && !isAtRoot && (
                     <Button
-                      label="Szukaj w całej bibliotece"
+                      label={t.searchWholeLibrary}
                       variant="secondary"
                       onClick={() => {
                         const q = query;
@@ -506,7 +520,7 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
                       }}
                     />
                   )}
-                  <Button label="Wyczyść wyszukiwanie" variant="ghost" onClick={() => setQuery('')} />
+                  <Button label={t.clearSearch} variant="ghost" onClick={() => setQuery('')} />
                 </Stack>
               }
             />
@@ -516,9 +530,9 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
       return (
         <EmptyState
           headingLevel={2}
-          title="Ten folder jest pusty"
-          description="Nie ma tu modeli ani podfolderów. Obsługiwane formaty to GLB, glTF, FBX, OBJ, STL, DAE, PLY i 3MF."
-          actions={!isAtRoot ? <Button label="Folder wyżej" variant="secondary" onClick={goUp} /> : undefined}
+          title={t.emptyFolderTitle}
+          description={t.emptyFolderText}
+          actions={!isAtRoot ? <Button label={t.folderUp} variant="secondary" onClick={goUp} /> : undefined}
         />
       );
     }
@@ -536,16 +550,16 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
   })();
 
   const footer = (
-    <LayoutFooter hasDivider padding={1} label="Pasek stanu">
+    <LayoutFooter hasDivider padding={1} label={t.statusBar}>
       <Stack direction="horizontal" gap={4} paddingInline={3} vAlign="center" hAlign="between">
         <Text type="supporting" color="secondary" maxLines={1}>
-          {view === 'favorites' ? 'Ulubione z całej biblioteki' : current ?? 'Brak otwartego folderu'}
+          {view === 'favorites' ? t.favoritesFromLibrary : current ?? t.noFolderOpen}
         </Text>
         <Stack direction="horizontal" gap={4} vAlign="center">
-          <FooterKey keys="↑ ↓" text="podgląd" />
-          <FooterKey keys="← →" text="obrót" />
-          <FooterKey keys="Enter" text="otwórz" />
-          <FooterKey keys="Backspace" text="wyżej" />
+          <FooterKey keys="↑ ↓" text={t.keyPreview} />
+          <FooterKey keys="← →" text={t.keyOrbit} />
+          <FooterKey keys="Enter" text={t.keyOpen} />
+          <FooterKey keys="Backspace" text={t.keyUp} />
         </Stack>
       </Stack>
     </LayoutFooter>
@@ -560,7 +574,7 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
       footer={footer}
       start={
         <>
-          <LayoutPanel width={viewerPanel.size} padding={0} label="Podgląd modelu" role="region">
+          <LayoutPanel width={viewerPanel.size} padding={0} label={t.viewerRegion} role="region">
             <ViewerPanel
               model={viewer.model}
               anim={viewer.anim}
@@ -578,37 +592,37 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
               onCopy={() => {
                 if (!shownPath) return;
                 window.host.copy(shownPath);
-                showToast({body: 'Skopiowano ścieżkę do schowka', uniqueID: 'copy'});
+                showToast({body: t.pathCopied, uniqueID: 'copy'});
               }}
               onClip={viewer.playClip}
               onPlay={viewer.setPlaying}
               onSeek={viewer.seek}
             />
           </LayoutPanel>
-          <ResizeHandle direction="horizontal" hasDivider isAlwaysVisible={false} resizable={viewerPanel.props} label="Zmień szerokość podglądu" />
+          <ResizeHandle direction="horizontal" hasDivider isAlwaysVisible={false} resizable={viewerPanel.props} label={t.resizeViewer} />
         </>
       }
       content={
         <LayoutContent padding={0} isScrollable={false} role="main">
-          <VisuallyHidden as="h1">Przeglądarka modeli 3D</VisuallyHidden>
+          <VisuallyHidden as="h1">{t.pageTitle}</VisuallyHidden>
           <Layout
             height="fill"
             start={
               <>
                 {!treePanel.isCollapsed && (
-                  <LayoutPanel width={treePanel.size} padding={2} label="Foldery">
+                  <LayoutPanel width={treePanel.size} padding={2} label={t.foldersRegion}>
                     {settings.roots.length ? (
                       <FolderTree roots={settings.roots} childrenOf={childrenOf} current={view === 'folder' ? current : null} onOpen={openFolder} onLoad={loadChildren} onRemoveRoot={removeRoot} />
                     ) : (
                       <Stack padding={3}>
                         <Text type="supporting" color="secondary">
-                          Tu pojawią się foldery z Twojej biblioteki.
+                          {t.treeEmpty}
                         </Text>
                       </Stack>
                     )}
                   </LayoutPanel>
                 )}
-                <ResizeHandle direction="horizontal" hasDivider isAlwaysVisible={false} resizable={treePanel.props} label="Zmień szerokość drzewa folderów" />
+                <ResizeHandle direction="horizontal" hasDivider isAlwaysVisible={false} resizable={treePanel.props} label={t.resizeTree} />
               </>
             }
             content={
@@ -628,12 +642,12 @@ function Shell({settings, update}: {settings: Settings; update: (patch: Partial<
                         <Stack direction="horizontal" gap={3} paddingInlineEnd={2} vAlign="center">
                           <Stack direction="horizontal" width={64} hAlign="end">
                             <Text type="supporting" color="secondary">
-                              Format
+                              {t.colFormat}
                             </Text>
                           </Stack>
                           <Stack direction="horizontal" width={64} hAlign="end">
                             <Text type="supporting" color="secondary">
-                              Rozmiar
+                              {t.colSize}
                             </Text>
                           </Stack>
                           <Stack width={32} />

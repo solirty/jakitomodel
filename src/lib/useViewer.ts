@@ -3,6 +3,7 @@ import {ModelViewer, type AnimState} from './viewer';
 import {over, resolveTokens} from './colors';
 import type {FileEntry} from './types';
 import type {ModelState} from '../components/ViewerPanel';
+import {strings} from './i18n';
 
 const NO_ANIM: AnimState = {clip: -1, isPlaying: false, time: 0, duration: 0};
 
@@ -117,11 +118,12 @@ export function useViewer({wireframe, grid, autoRotate, mode}: Options) {
 
 /** Komunikaty loaderów są po angielsku i techniczne; najczęstsze tłumaczymy. */
 function friendly(message: string, ext: string, err: unknown): string {
-  if (/404|Brak pliku/i.test(message)) return 'Nie znaleziono pliku. Mógł zostać przeniesiony lub usunięty.';
-  if (/FBX version not supported/i.test(message)) return 'Ta wersja FBX jest za stara (przed 7.0). Otwórz plik w Blenderze i wyeksportuj ponownie.';
-  if (/ASCII FBX/i.test(message)) return 'Ten plik FBX jest zapisany jako tekst w starym formacie, którego podgląd nie obsługuje.';
-  if (/Unexpected token|JSON/i.test(message)) return 'Plik glTF jest uszkodzony albo nie jest prawidłowym JSON-em.';
+  const t = strings();
+  if (/404|Brak pliku|not found/i.test(message)) return t.errNotFound;
+  if (/FBX version not supported/i.test(message)) return t.errFbxOld;
+  if (/ASCII FBX/i.test(message)) return t.errFbxAscii;
+  if (/Unexpected token|JSON/i.test(message)) return t.errGltf;
   // błąd w środku parsera (TypeError, RangeError) to prawie zawsze uszkodzony lub ucięty plik
-  if (err instanceof TypeError || err instanceof RangeError) return `Plik ${ext.toUpperCase()} jest uszkodzony albo zapisany w wariancie, którego podgląd nie rozumie. Szczegóły: ${message}`;
+  if (err instanceof TypeError || err instanceof RangeError) return t.errCorrupt(ext.toUpperCase(), message);
   return message;
 }
