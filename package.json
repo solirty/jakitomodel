@@ -1,7 +1,7 @@
 {
   "name": "jakitomodel",
   "productName": "Jakitomodel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Quick preview of 3D models from asset packs",
   "private": true,
   "main": "electron/main.cjs",
