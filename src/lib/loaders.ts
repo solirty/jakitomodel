@@ -62,18 +62,33 @@ function geometryObject(geometry: THREE.BufferGeometry, asPoints = false): THREE
   return new THREE.Mesh(geometry, plainMaterial(geometry));
 }
 
+/** Nazwa pliku z adresu internetowego, np. https://cdn.example.com/tex/wood.png?v=2 → wood.png. */
+function remoteName(url: string): string {
+  let name = '';
+  try {
+    name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+  } catch {}
+  return name.replace(/[\\/:*?"<>|]/g, '') || 'remote-file';
+}
+
 /**
  * Menedżer wczytywania jednego modelu. Każdy zasób dostaje parametr from= z folderem modelu,
  * żeby proces główny mógł znaleźć teksturę po nazwie, gdy ścieżka zapisana w pliku nie istnieje.
  */
 function managerFor(path: string, missing: Set<string>) {
   const manager = new THREE.LoadingManager();
-  const from = encodeURIComponent(parentOf(path) ?? path);
+  const dir = parentOf(path) ?? path;
+  const from = encodeURIComponent(dir);
   manager.setURLModifier(url => {
     let u = url;
     if (/^[a-zA-Z]:[\\/]/.test(u) || u.startsWith('\\\\') || u.startsWith('/')) u = toAssetUrl(u);
     else if (/^file:/i.test(u)) u = toAssetUrl(decodeURIComponent(u.replace(/^file:\/*/i, '')));
-    if (!u.startsWith('asset://')) return u;
+    else if (/^(data|blob):/i.test(u)) return u;
+    else if (!u.startsWith('asset://')) {
+      // Adres z internetu (http, https, ftp…): model nie może niczego pobierać, bo plik z paczki
+      // mógłby tak zdradzić, że ktoś go otworzył. Szukamy pliku o tej nazwie na dysku obok modelu.
+      u = toAssetUrl(`${dir}\\${remoteName(u)}`);
+    }
     return u + (u.includes('?') ? '&' : '?') + 'from=' + from;
   });
   manager.onError = url => {

@@ -95,7 +95,9 @@ Installed copies check for updates in the background. A new version is downloade
 
 ## Data and privacy
 
-Jakitomodel works entirely offline. Its only network request is the update check against this repository's GitHub Releases.
+Jakitomodel works entirely offline. Its only network request is the update check against this repository's GitHub Releases, made by the installed version.
+
+Model files cannot make the app connect to the internet. If a model references a texture by a web address, Jakitomodel looks for a file with the same name on disk instead, and the application window blocks all other outgoing connections. Opening a file from an untrusted pack therefore cannot reveal that you opened it.
 
 | Data | Location |
 | --- | --- |

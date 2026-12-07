@@ -282,8 +282,24 @@ function createWindow() {
   });
 
   const devUrl = process.env.VITE_DEV_SERVER_URL;
+  blockInternet(win.webContents.session, devUrl);
   if (devUrl) win.loadURL(devUrl);
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+}
+
+// Okno aplikacji nie łączy się z internetem: wszystko (interfejs, fonty, dekodery, modele) jest lokalne.
+// Blokada chroni przed plikami z paczek, które wskazują zasoby w sieci, np. żeby sprawdzić, kto je otworzył.
+// Aktualizacje idą przez osobną sesję electron-updater, a linki otwiera przeglądarka, więc działają dalej.
+function blockInternet(session, devUrl) {
+  const dev = devUrl ? new URL(devUrl) : null;
+  session.webRequest.onBeforeRequest({urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*']}, (details, callback) => {
+    let allowed = false;
+    try {
+      allowed = dev != null && new URL(details.url).host === dev.host; // serwer Vite w trybie deweloperskim
+    } catch {}
+    if (!allowed) console.warn('Zablokowano połączenie z internetem:', details.url);
+    callback({cancel: !allowed});
+  });
 }
 
 // Ikona przeciągania pliku: Windows wymaga niepustego obrazu.
