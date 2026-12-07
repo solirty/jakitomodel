@@ -455,9 +455,9 @@ app.whenReady().then(async () => {
 
 // ---------- aktualizacje z GitHub Releases ----------
 // Tylko w zainstalowanej wersji: w trybie deweloperskim nie ma czego aktualizować,
-// a wersji portable electron-updater nie potrafi podmienić.
+// a wersji portable electron-updater nie potrafi podmienić. Wersję ze Sklepu aktualizuje Microsoft Store.
 function setupUpdates() {
-  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_DIR) return;
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_DIR || process.windowsStore) return;
   const {autoUpdater} = require('electron-updater');
   autoUpdater.logger = null; // bez pełnych nagłówków HTTP w konsoli
   autoUpdater.autoDownload = true;

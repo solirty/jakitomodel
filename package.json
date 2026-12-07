@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
-    "dist": "npm run build && electron-builder --win nsis portable --publish never"
+    "dist": "npm run build && electron-builder --win nsis portable --publish never",
+    "store": "npm run build && electron-builder --win appx --publish never"
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.19",
@@ -83,7 +84,22 @@
         "from": "dist/THIRD_PARTY_LICENSES.txt",
         "to": "THIRD_PARTY_LICENSES.txt"
       }
-    ]
+    ],
+    "appx": {
+      "identityName": "solirty.Jakitomodel",
+      "publisher": "CN=00000000-0000-0000-0000-000000000000",
+      "publisherDisplayName": "solirty",
+      "applicationId": "Jakitomodel",
+      "displayName": "Jakitomodel",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US",
+        "pl-PL"
+      ],
+      "artifactName": "Jakitomodel-${version}.${ext}",
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.26100.0"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
